@@ -1,0 +1,11 @@
+{
+    "name": "acme/sloppy-app",
+    "require": {
+        "php": "^8.2",
+        "laravel/framework": "^11.0",
+        "league/csv": "^9.0"
+    },
+    "require-dev": {
+        "pestphp/pest": "^3.0"
+    }
+}

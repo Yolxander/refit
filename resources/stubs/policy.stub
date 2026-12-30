@@ -1,0 +1,34 @@
+<?php
+
+namespace {{ namespace }};
+
+use {{ model_fqcn }};
+use {{ user_fqcn }};
+
+class {{ class }}
+{
+    public function viewAny({{ user_class }} $user): bool
+    {
+        {{ view_any_body }}
+    }
+
+    public function view({{ user_class }} $user, {{ model_class }} ${{ model_var }}): bool
+    {
+        {{ ownership_body }}
+    }
+
+    public function create({{ user_class }} $user): bool
+    {
+        {{ create_body }}
+    }
+
+    public function update({{ user_class }} $user, {{ model_class }} ${{ model_var }}): bool
+    {
+        {{ ownership_body }}
+    }
+
+    public function delete({{ user_class }} $user, {{ model_class }} ${{ model_var }}): bool
+    {
+        {{ ownership_body }}
+    }
+}

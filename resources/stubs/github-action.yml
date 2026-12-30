@@ -1,0 +1,34 @@
+name: Refit Audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  refit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run refit audit
+        run: php artisan refit:audit --format=json --save
+
+      - name: Upload rescue report
+        uses: actions/upload-artifact@v4
+        with:
+          name: refit-report
+          path: .refit/
+
+      - name: Upload SARIF for code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: .refit/report.sarif

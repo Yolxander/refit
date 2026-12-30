@@ -1,0 +1,52 @@
+{
+    "name": "refit/refit",
+    "description": "A rescue harness for AI-built Laravel applications: audit, plan, fix, and verify.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "refactoring", "static-analysis", "code-quality"],
+    "require": {
+        "php": "^8.2",
+        "illuminate/console": "^11.0|^12.0",
+        "illuminate/support": "^11.0|^12.0",
+        "symfony/console": "^7.0",
+        "symfony/finder": "^7.0",
+        "symfony/process": "^7.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.5|^10.0",
+        "pestphp/pest": "^3.0"
+    },
+    "suggest": {
+        "larastan/larastan": "Enables deep static-analysis findings (^3.0).",
+        "laravel/pint": "Enables style detection and automated fixes (^1.0).",
+        "rector/rector": "Enables automated refactoring steps (^2.0)."
+    },
+    "autoload": {
+        "psr-4": {
+            "Refit\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Refit\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Refit\\RefitServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "vendor/bin/pest"
+    }
+}

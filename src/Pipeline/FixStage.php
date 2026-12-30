@@ -1,0 +1,162 @@
+<?php
+
+namespace Refit\Pipeline;
+
+use Refit\Execution\FixContext;
+use Refit\Execution\FixerManager;
+use Refit\Execution\FixResult;
+use Refit\Execution\FixStatus;
+use Refit\Execution\Safety\BranchManager;
+use Refit\Execution\Safety\PatchValidator;
+use Refit\Execution\Safety\WorkingTreeGuard;
+use Refit\Planning\ValueObjects\RepairStep;
+use Refit\Support\ArtifactStore;
+use Refit\Support\ProcessRunner;
+use Refit\Verification\VerificationContext;
+use Refit\Verification\Verifier;
+
+/**
+ * The guarded fix loop: guard → branch → fix → patch validation →
+ * verify → commit or revert. Every step produces an artifact, including
+ * reverts — a reverted fix is information the client paid for.
+ */
+final class FixStage
+{
+    public function __construct(
+        private FixerManager $fixers,
+        private Verifier $verifier,
+        private WorkingTreeGuard $guard = new WorkingTreeGuard,
+        private BranchManager $branches = new BranchManager,
+        private PatchValidator $patches = new PatchValidator,
+        private ProcessRunner $process = new ProcessRunner,
+    ) {}
+
+    public function runStep(
+        RepairStep $step,
+        string $appPath,
+        array $config,
+        FixContext $context,
+        ?ArtifactStore $artifacts = null,
+        bool $noGit = false,
+        bool $allowDirty = false,
+    ): StepOutcome {
+        if (! $noGit) {
+            $guard = $this->guard->check($appPath, $allowDirty, $config['report']['output_dir'] ?? '.refit');
+            if (! $guard->ok) {
+                return $this->outcome($step, FixStatus::Skipped, $artifacts, blockReason: $guard->message);
+            }
+        }
+
+        $base = null;
+        $branch = null;
+        if (! $noGit && ! $context->dryRun) {
+            $base = $this->branches->current($appPath);
+            $branch = $this->branches->create($appPath, $config['safety']['branch_prefix'] ?? 'refit/', $step->slug());
+        }
+
+        $result = $this->fixers->fix($step, $context);
+
+        // Only an applied change proceeds to validation, verification, and
+        // commit. Skipped, failed, and dry-run outcomes leave no trace.
+        if ($result->status !== FixStatus::Applied) {
+            $this->abandon($appPath, $base, $branch);
+
+            return $this->record($step, $result, [], null, $branch, $artifacts);
+        }
+
+        $diff = $result->diff ?? ($noGit ? null : $this->branches->diff($appPath));
+        $violations = $this->patches->validate($result->filesChanged, $diff, $step, $config);
+
+        if ($violations !== []) {
+            $this->revert($appPath, $step, $noGit);
+            $this->abandon($appPath, $base, $branch);
+
+            return $this->record(
+                $step,
+                new FixResult(FixStatus::Reverted, notes: ['Patch validation failed: '.implode('; ', $violations)]),
+                $violations, null, $branch, $artifacts,
+            );
+        }
+
+        $verification = $step->verifyWith !== []
+            ? $this->verifier->run(
+                new VerificationContext($appPath, $config, $this->process, $artifacts?->readJson('verification.json')),
+                $step->verifyWith,
+            )
+            : null;
+
+        if ($verification !== null && ! $verification->passed()) {
+            $this->revert($appPath, $step, $noGit);
+            $this->abandon($appPath, $base, $branch);
+
+            return $this->record(
+                $step,
+                new FixResult(FixStatus::Reverted, $result->filesChanged, $diff, notes: ['Verification failed — change reverted.']),
+                [], $verification, $branch, $artifacts,
+            );
+        }
+
+        if (! $noGit && $branch !== null) {
+            if ($result->filesChanged !== []) {
+                $this->process->run(array_merge(['git', 'add', '-A', '--'], $result->filesChanged), $appPath);
+                $this->process->run(['git', 'commit', '-m', 'refit: '.$step->title, '--no-verify'], $appPath);
+            }
+
+            // Return to the base branch: each step is an independent PR.
+            $this->process->run(['git', 'checkout', $base ?: 'main'], $appPath);
+        }
+
+        return $this->record($step, new FixResult(
+            status: $result->status,
+            filesChanged: $result->filesChanged,
+            diff: $diff,
+            branch: $branch,
+            notes: $result->notes,
+        ), [], $verification, $branch, $artifacts);
+    }
+
+    /**
+     * Leave a step branch that produced nothing: restore the base branch
+     * and remove the empty step branch.
+     */
+    private function abandon(string $appPath, ?string $base, ?string $branch): void
+    {
+        if ($branch === null) {
+            return;
+        }
+
+        $this->process->run(['git', 'checkout', $base ?: 'main'], $appPath);
+        $this->process->run(['git', 'branch', '-D', $branch], $appPath);
+    }
+
+    private function revert(string $appPath, RepairStep $step, bool $noGit): void
+    {
+        if (! $noGit) {
+            $this->branches->revert($appPath, $step->declaredFiles);
+        }
+    }
+
+    private function outcome(RepairStep $step, FixStatus $status, ?ArtifactStore $artifacts, ?string $blockReason = null): StepOutcome
+    {
+        return $this->record(
+            $step,
+            new FixResult($status, notes: [$blockReason ?? 'skipped']),
+            [], null, null, $artifacts, $blockReason,
+        );
+    }
+
+    private function record(
+        RepairStep $step,
+        FixResult $result,
+        array $violations,
+        $verification,
+        ?string $branch,
+        ?ArtifactStore $artifacts,
+        ?string $blockReason = null,
+    ): StepOutcome {
+        $outcome = new StepOutcome($step, $result, $violations, $verification, $branch, $blockReason);
+        $artifacts?->write('steps/'.$step->id.'.json', json_encode($outcome->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+        return $outcome;
+    }
+}

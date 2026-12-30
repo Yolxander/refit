@@ -1,0 +1,113 @@
+# refit
+
+A rescue harness for AI-built Laravel applications. `refit` audits an
+application for the predictable ways generated code fails, sequences the
+repairs into a safe order, applies the mechanical fixes itself, and proves
+after every change that the app still works.
+
+It is deliberately **not** a code generator. It is the verification,
+triage, and repair layer between a linter and a rewrite.
+
+## Install
+
+```bash
+composer require --dev refit/refit
+php artisan vendor:publish --tag=refit-config
+```
+
+## Usage
+
+```bash
+php artisan refit:audit                  # findings table
+php artisan refit:audit --format=json    # machine-readable
+php artisan refit:plan                   # the sequenced repair plan
+php artisan refit:fix --dry-run          # preview the first step
+php artisan refit:fix --all --yes        # run the guarded queue
+php artisan refit:verify                 # re-run the check suite
+php artisan refit:verify --save-baseline # record the pre-rescue state
+php artisan refit:report --client="Acme" # client-ready markdown
+php artisan refit:mcp                    # MCP stdio server for agents
+```
+
+Every command accepts `--path=` to point at an application other than the
+current one — useful for triaging a project you just inherited.
+
+All stages write artifacts under `.refit/` (`audit.json`, `plan.json`,
+`steps/*.json`, `verification.json`), so runs are inspectable, resumable,
+and uploadable as CI artifacts.
+
+## What it detects
+
+| Category | Rules |
+|---|---|
+| Security | missing policy on mutating routes · mass assignment (`$guarded = []`, `$request->all()`) · raw SQL with interpolation |
+| Database | N+1 relationship access in loops · migrations that can't roll back · destructive migration ops |
+| Architecture | data-layer logic in Blade · fat controllers · duplicated CRUD surfaces |
+| Reliability | synchronous mail/HTTP in controllers · leftover `dd()`/`dump()`/`ray()` |
+| Testing | controllers and models no test references |
+| Hygiene | routes to missing controllers/methods · unused dependencies (heuristic, low confidence) |
+
+## The guarded fix loop
+
+`refit:fix` treats the plan as a queue, not a script. For every step:
+
+1. **Guard** — refuses a dirty tree (`.refit/` artifacts excluded).
+2. **Branch** — `refit/step-N-<slug>`, one step per branch per PR.
+3. **Fix** — the fixer that claims the step: `pint`, `rector`,
+   `fillable-guard`, `policy-generator`, `composer`, `agent`, or `manual`.
+4. **Validate** — the diff may only touch declared files, never
+   `protected_paths` (`.env`, `config/`, `database/migrations`), never a
+   secret-shaped string.
+5. **Verify** — the step's declared checks re-run: tests, Larastan, Pint,
+   composer audit, route compilation, migration form.
+6. **Commit or revert** — a failed step is reverted, recorded, and the
+   queue stops for human review.
+
+Judgment-heavy repairs route to the `agent` fixer, which is off by
+default (`refit.agent.enabled`). When enabled it shells to a configured
+agent binary; its output still goes through the same validation and
+verification — the agent is a fixer, not a trusted party.
+
+## Extending
+
+Tag additional rules, collectors, checks, or fixers from any service
+provider:
+
+```php
+$this->app->tag([MyCompanyRule::class], 'refit.rules');
+$this->app->tag([MyCustomCheck::class], 'refit.checks');
+$this->app->tag([MyCodemod::class], 'refit.fixers');
+```
+
+Disable rules or rescope severity in `config/refit.php`:
+
+```php
+'rules' => [
+    'disabled' => ['hygiene.unused-dependency'],
+    'severity_overrides' => ['architecture.fat-controller' => 'critical'],
+],
+```
+
+## Design principles
+
+- **Detect aggressively, modify conservatively.** The audit flags hard;
+  fixers only do mechanical work or generate deny-by-default scaffolds.
+- **Dependencies, not competitors.** Larastan, Pint, Rector, and
+  `composer audit` run under the harness through adapters; the product is
+  the workflow around them.
+- **Deterministic first.** Every stage works offline without an LLM; the
+  agent bridge is an optional extra behind a config flag.
+- **Boot-free analysis.** The audit parses source instead of calling
+  artisan, because rescued applications frequently cannot boot — which
+  is exactly when the audit is needed most.
+
+## Development
+
+```bash
+composer install
+vendor/bin/pest
+```
+
+Fixtures under `tests/Fixtures/Apps/` are minimal app skeletons each
+exhibiting specific slop patterns; rules and fixers are tested against
+them end to end.
