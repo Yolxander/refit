@@ -23,15 +23,18 @@ final class ProcessRunner
 {
     public function __construct(private int $timeout = 120) {}
 
-    /** @param  array<int, string>|string  $command */
-    public function run(array|string $command, string $cwd): ProcessResult
+    /**
+     * @param  array<int, string>|string  $command
+     * @param  array<string, string|false>|null  $env  overrides; a false value unsets the variable in the child
+     */
+    public function run(array|string $command, string $cwd, ?array $env = null): ProcessResult
     {
         $start = microtime(true);
 
         try {
             $process = is_array($command)
-                ? new Process($command, $cwd, null, null, $this->timeout)
-                : Process::fromShellCommandline($command, $cwd, null, null, $this->timeout);
+                ? new Process($command, $cwd, $env, null, $this->timeout)
+                : Process::fromShellCommandline($command, $cwd, $env, null, $this->timeout);
 
             $process->run();
 

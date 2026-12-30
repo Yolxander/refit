@@ -16,6 +16,32 @@ final class ComposerCollector implements Collector
         return 'composer';
     }
 
+    /**
+     * Packages that self-register a Laravel service provider (composer
+     * auto-discovery) are wired into the framework boot even when nothing
+     * imports their namespace — installed.json is the ground truth.
+     *
+     * @return array<string, true>
+     */
+    private function laravelProviders(string $installedJson): array
+    {
+        if (! is_file($installedJson)) {
+            return [];
+        }
+
+        $installed = json_decode((string) file_get_contents($installedJson), true);
+        $packages = $installed['packages'] ?? [];
+        $providers = [];
+
+        foreach ($packages as $package) {
+            if (! empty($package['extra']['laravel']['providers'] ?? null) && isset($package['name'])) {
+                $providers[$package['name']] = true;
+            }
+        }
+
+        return $providers;
+    }
+
     public function collect(AppInventory $inventory, InventoryContext $context): void
     {
         $composerFile = $context->abs('composer.json');
@@ -27,6 +53,8 @@ final class ComposerCollector implements Collector
         if (! is_array($composer)) {
             return;
         }
+
+        $providers = $this->laravelProviders($context->abs('vendor/composer/installed.json'));
 
         foreach (['require' => false, 'require-dev' => true] as $section => $dev) {
             foreach ($composer[$section] ?? [] as $name => $constraint) {
@@ -46,6 +74,7 @@ final class ComposerCollector implements Collector
                     name: $name,
                     constraint: (string) $constraint,
                     dev: $dev,
+                    hasLaravelProvider: isset($providers[$name]),
                 );
             }
         }

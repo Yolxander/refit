@@ -41,7 +41,9 @@ final class UnusedDependencyRule implements Analyzer
         $findings = collect();
 
         foreach ($context->inventory->packages as $package) {
-            if ($package->dev || in_array($package->name, self::ALLOWLIST, true)) {
+            // Self-registering packages are in use by definition: nothing
+            // needs to import them, and mechanical removal is not safe.
+            if ($package->dev || $package->hasLaravelProvider || in_array($package->name, self::ALLOWLIST, true)) {
                 continue;
             }
 

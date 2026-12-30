@@ -111,3 +111,16 @@ vendor/bin/pest
 Fixtures under `tests/Fixtures/Apps/` are minimal app skeletons each
 exhibiting specific slop patterns; rules and fixers are tested against
 them end to end.
+
+### Real-app end-to-end validation
+
+`bin/e2e-realapp.sh` creates a fresh `laravel/laravel` application in a
+temp dir, installs refit through composer path-repo discovery, injects
+slop, and validates the full loop — package discovery, audit, nested
+test-suite verification, guarded fix on independent branches, and the
+revert path — against real artisan, Pint, and PHPUnit. Requires network
+access for `composer create-project`:
+
+```bash
+bin/e2e-realapp.sh
+```

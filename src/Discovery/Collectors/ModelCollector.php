@@ -52,7 +52,16 @@ final class ModelCollector implements Collector
     private function propertyList(SourceFile $file, string $property): ?array
     {
         $m = $file->matchAll('/\$'.$property.'\s*=\s*\[([^\]]*)\]/s');
+
+        // Laravel 13 attribute style: #[Fillable(['name', ...])] on the class
         if ($m === []) {
+            $attr = $file->matchAll('/#\[\s*'.ucfirst($property).'\s*\(\s*\[([^\]]*)\]/s');
+            if ($attr !== []) {
+                preg_match_all('/[\'"]([^\'"]+)[\'"]/', $attr[0]['groups'][1], $values);
+
+                return $values[1] ?? [];
+            }
+
             return null;
         }
 
@@ -65,6 +74,12 @@ final class ModelCollector implements Collector
     private function castsKeys(SourceFile $file): array
     {
         $m = $file->matchAll('/\$casts\s*=\s*\[([^\]]*)\]/s');
+
+        // Laravel 11+ method style: protected function casts(): array { return [...] }
+        if ($m === []) {
+            $m = $file->matchAll('/function\s+casts\s*\([^)]*\)[^{]*\{.*?return\s*\[([^\]]*)\]/s');
+        }
+
         if ($m === []) {
             return [];
         }

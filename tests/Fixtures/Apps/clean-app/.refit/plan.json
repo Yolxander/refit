@@ -1,0 +1,61 @@
+{
+    "total_steps": 2,
+    "steps": [
+        {
+            "id": "step-49097096b4",
+            "sequence": 1,
+            "title": "[agent] No test references User",
+            "rationale": "No test file references this model.",
+            "finding_ids": [
+                "3ffbb5071b4a"
+            ],
+            "fixer": "agent",
+            "risk": "high",
+            "requires_approval": true,
+            "declared_files": [
+                "app/Models/User.php"
+            ],
+            "verify_with": [
+                "tests",
+                "larastan",
+                "pint",
+                "composer-audit",
+                "routes",
+                "migrations"
+            ],
+            "guardrails": [
+                "one-module-per-pr",
+                "tests-required",
+                "diff-review"
+            ]
+        },
+        {
+            "id": "step-5e3b424aad",
+            "sequence": 2,
+            "title": "[agent] No test references Comment",
+            "rationale": "No test file references this model.",
+            "finding_ids": [
+                "0936cf8a8f9a"
+            ],
+            "fixer": "agent",
+            "risk": "high",
+            "requires_approval": true,
+            "declared_files": [
+                "app/Models/Comment.php"
+            ],
+            "verify_with": [
+                "tests",
+                "larastan",
+                "pint",
+                "composer-audit",
+                "routes",
+                "migrations"
+            ],
+            "guardrails": [
+                "one-module-per-pr",
+                "tests-required",
+                "diff-review"
+            ]
+        }
+    ]
+}

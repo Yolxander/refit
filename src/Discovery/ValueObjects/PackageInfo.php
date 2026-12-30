@@ -8,6 +8,7 @@ final readonly class PackageInfo
         public string $name,
         public string $constraint,
         public bool $dev,
+        public bool $hasLaravelProvider = false,
     ) {}
 
     /**

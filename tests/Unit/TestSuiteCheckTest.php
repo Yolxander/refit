@@ -69,3 +69,46 @@ it('is unavailable when neither artisan nor vendor exist', function () {
 
     exec('rm -rf '.escapeshellarg($app));
 });
+
+it('parses phpunit machine-readable json output for failure counts', function () {
+    $check = new TestSuiteCheck;
+    $method = new ReflectionMethod($check, 'failureCount');
+    $method->setAccessible(true);
+
+    $json = '{"tool":"phpunit","result":"failed","tests":5,"passed":3,"assertions":9,"failed":2}';
+    expect($method->invoke($check, $json))->toBe(2);
+    expect($method->invoke($check, '{"tool":"phpunit","result":"passed","tests":2,"passed":2,"failed":0}'))->toBe(0);
+    expect($method->invoke($check, "noise\n".$json."\ntrailing"))->toBe(2);
+});
+
+it('scrubs env vars declared in phpunit.xml from the test subprocess', function () {
+    $check = new TestSuiteCheck;
+    $method = new ReflectionMethod($check, 'phpunitEnvScrub');
+    $method->setAccessible(true);
+
+    $app = sys_get_temp_dir().'/refit-scrub-'.bin2hex(random_bytes(4));
+    mkdir($app, 0755, true);
+    file_put_contents($app.'/phpunit.xml', <<<'XML'
+<?xml version="1.0"?>
+<phpunit>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <server name="OTHER" value="x"/>
+    </php>
+</phpunit>
+XML);
+
+    $scrub = $method->invoke($check, $app);
+    expect($scrub)->toBe(['APP_ENV' => false, 'SESSION_DRIVER' => false]);
+
+    // falls back to phpunit.xml.dist
+    rename($app.'/phpunit.xml', $app.'/phpunit.xml.dist');
+    expect($method->invoke($check, $app))->toBe(['APP_ENV' => false, 'SESSION_DRIVER' => false]);
+
+    // no file at all → nothing to scrub
+    unlink($app.'/phpunit.xml.dist');
+    expect($method->invoke($check, $app))->toBe([]);
+
+    exec('rm -rf '.escapeshellarg($app));
+});

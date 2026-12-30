@@ -71,7 +71,10 @@ final class FillableGuardFixer implements Fixer
     /** @return array<int, string> */
     private function deriveFillable(string $contents): array
     {
-        if (! preg_match('/\$casts\s*=\s*\[([^\]]*)\]/s', $contents, $m)) {
+        // supports both property style ($casts = [...]) and the Laravel 11+
+        // method style (protected function casts(): array { return [...] })
+        if (! preg_match('/\$casts\s*=\s*\[([^\]]*)\]/s', $contents, $m)
+            && ! preg_match('/function\s+casts\s*\([^)]*\)[^{]*\{.*?return\s*\[([^\]]*)\]/s', $contents, $m)) {
             return [];
         }
 

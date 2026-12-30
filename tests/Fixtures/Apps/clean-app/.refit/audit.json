@@ -1,0 +1,63 @@
+{
+    "app_path": "/Users/humancontact/Downloads/demos/toolbox/refit/tests/Fixtures/Apps/clean-app",
+    "generated_at": "2026-12-30T23:39:08+00:00",
+    "total_findings": 2,
+    "files_affected": 2,
+    "severity_counts": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 2,
+        "info": 0
+    },
+    "inventory": {
+        "laravel_version": "^11.0",
+        "php_version": "8.4.29",
+        "routes": 2,
+        "controllers": 1,
+        "models": 3,
+        "policies": 1,
+        "jobs": 0,
+        "migrations": 1,
+        "views": 1,
+        "tests": 1,
+        "packages": 1,
+        "git": true,
+        "collector_errors": []
+    },
+    "baseline": null,
+    "findings": [
+        {
+            "id": "3ffbb5071b4a",
+            "rule": "testing.missing-tests",
+            "title": "No test references User",
+            "description": "No test file references this model.",
+            "severity": "low",
+            "category": "testing",
+            "confidence": "low",
+            "file": "app/Models/User.php",
+            "line": null,
+            "evidence": [],
+            "metadata": {
+                "fixer": "agent",
+                "phase": "safety-net"
+            }
+        },
+        {
+            "id": "0936cf8a8f9a",
+            "rule": "testing.missing-tests",
+            "title": "No test references Comment",
+            "description": "No test file references this model.",
+            "severity": "low",
+            "category": "testing",
+            "confidence": "low",
+            "file": "app/Models/Comment.php",
+            "line": null,
+            "evidence": [],
+            "metadata": {
+                "fixer": "agent",
+                "phase": "safety-net"
+            }
+        }
+    ]
+}

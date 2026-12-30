@@ -6,11 +6,13 @@ use Refit\Execution\FixContext;
 use Refit\Execution\FixResult;
 use Refit\Execution\FixStatus;
 use Refit\Planning\ValueObjects\RepairStep;
+use Refit\Support\ProcessRunner;
 
 /**
  * Shells out to an agent CLI (claude, codex, aider…) with the built
- * prompt and the declared files. The harness still validates and
- * verifies whatever the agent changed — the agent is a fixer, not a
+ * prompt. Afterwards the changed files are read back from git — never
+ * from what the agent was merely allowed to touch. The harness still
+ * validates and verifies the result: the agent is a fixer, not a
  * trusted party.
  */
 final class ProcessAgent implements AgentBridge
@@ -37,12 +39,61 @@ final class ProcessAgent implements AgentBridge
         $prompt = $this->prompts->build($step, $findings, $files);
         $command = escapeshellarg($this->binary).' -p '.escapeshellarg($prompt);
 
-        $result = $context->process->run($command, $context->appPath);
+        $timeout = (int) ($context->config['agent']['timeout'] ?? 600);
+        $process = new ProcessRunner($timeout);
+
+        $result = $process->run($command, $context->appPath);
+
+        if (! $result->successful()) {
+            return new FixResult(
+                status: FixStatus::Failed,
+                notes: [mb_substr($result->errorOutput ?: $result->output, 0, 500)],
+            );
+        }
+
+        $changed = $this->detectChanges($process, $context->appPath);
 
         return new FixResult(
-            status: $result->successful() ? FixStatus::Applied : FixStatus::Failed,
-            filesChanged: $step->declaredFiles,
-            notes: [mb_substr($result->output ?: $result->errorOutput, 0, 500)],
+            status: FixStatus::Applied,
+            filesChanged: $changed !== [] ? $changed : $step->declaredFiles,
+            notes: [mb_substr($result->output, 0, 500)],
         );
+    }
+
+    /**
+     * What actually changed on disk, according to git. Falls back to the
+     * declared scope outside a repository — patch validation is weaker
+     * there either way.
+     *
+     * @return array<int, string>
+     */
+    private function detectChanges(ProcessRunner $process, string $appPath): array
+    {
+        if (! $process->run(['git', 'rev-parse', '--is-inside-work-tree'], $appPath)->successful()) {
+            return [];
+        }
+
+        $output = $process->run(['git', 'status', '--porcelain', '--untracked-files=all'], $appPath)->output;
+        $changed = [];
+
+        foreach (explode("\n", $output) as $line) {
+            // porcelain format: two status columns, a space, then the path
+            if (! preg_match('/^(.{1,2}) (.+)$/', $line, $m) || trim($m[1]) === '') {
+                continue;
+            }
+
+            $path = $m[2];
+            if (str_contains($path, ' -> ')) {
+                $path = substr($path, strpos($path, ' -> ') + 4);
+            }
+            $path = trim($path, ' "');
+
+            // .refit/ artifacts are harness bookkeeping, not agent output
+            if ($path !== '' && ! str_starts_with($path, '.refit/')) {
+                $changed[] = $path;
+            }
+        }
+
+        return array_values(array_unique($changed));
     }
 }
