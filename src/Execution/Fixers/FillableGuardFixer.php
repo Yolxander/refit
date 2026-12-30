@@ -50,6 +50,7 @@ final class FillableGuardFixer implements Fixer
                 $notes[] = "{$relative}: replaced empty \$guarded with ".($fillable !== [] ? 'explicit $fillable from $casts' : 'narrowed $guarded');
             } else {
                 $notes[] = "{$relative}: left as-is (default is fully guarded); verify intended columns";
+
                 continue;
             }
 

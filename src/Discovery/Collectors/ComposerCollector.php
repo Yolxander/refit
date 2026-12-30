@@ -34,6 +34,7 @@ final class ComposerCollector implements Collector
                     if ($name === 'laravel/framework') {
                         $inventory->laravelVersion = (string) $constraint;
                     }
+
                     continue;
                 }
 

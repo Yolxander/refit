@@ -1,7 +1,7 @@
 <?php
 
-use Refit\Execution\Safety\PatchValidator;
 use Refit\Domain\Risk;
+use Refit\Execution\Safety\PatchValidator;
 use Refit\Planning\ValueObjects\RepairStep;
 
 function stepWith(array $declared): RepairStep

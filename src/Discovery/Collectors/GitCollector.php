@@ -44,7 +44,7 @@ final class GitCollector implements Collector
         }
 
         $stats = $process->run(['git', 'log', '-n', '50', '--shortstat', '--format=%x00'], $path)->output;
-        $large = preg_match_all('/\b(1[0-9]|[2-9][0-9]|[0-9]{3,}) files? changed/', $stats);
+        $large = (int) preg_match_all('/\b(1[0-9]|[2-9][0-9]|[0-9]{3,}) files? changed/', $stats);
 
         $inventory->git = new GitInfo(
             isRepo: true,

@@ -68,7 +68,7 @@ final class FixStage
         $violations = $this->patches->validate($result->filesChanged, $diff, $step, $config);
 
         if ($violations !== []) {
-            $this->revert($appPath, $step, $noGit);
+            $this->revert($appPath, $step, $noGit, $result->filesChanged);
             $this->abandon($appPath, $base, $branch);
 
             return $this->record(
@@ -80,13 +80,13 @@ final class FixStage
 
         $verification = $step->verifyWith !== []
             ? $this->verifier->run(
-                new VerificationContext($appPath, $config, $this->process, $artifacts?->readJson('verification.json')),
+                new VerificationContext($appPath, $config, new ProcessRunner((int) ($config['verify']['timeout'] ?? 600)), $artifacts?->readJson('verification.json')),
                 $step->verifyWith,
             )
             : null;
 
         if ($verification !== null && ! $verification->passed()) {
-            $this->revert($appPath, $step, $noGit);
+            $this->revert($appPath, $step, $noGit, $result->filesChanged);
             $this->abandon($appPath, $base, $branch);
 
             return $this->record(
@@ -129,10 +129,12 @@ final class FixStage
         $this->process->run(['git', 'branch', '-D', $branch], $appPath);
     }
 
-    private function revert(string $appPath, RepairStep $step, bool $noGit): void
+    private function revert(string $appPath, RepairStep $step, bool $noGit, array $filesChanged = []): void
     {
         if (! $noGit) {
-            $this->branches->revert($appPath, $step->declaredFiles);
+            // union: a violating fixer may have written outside its declared
+            // scope, and those files must be removed too
+            $this->branches->revert($appPath, array_values(array_unique(array_merge($step->declaredFiles, $filesChanged))));
         }
     }
 

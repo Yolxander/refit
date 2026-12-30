@@ -23,7 +23,7 @@ final class PromptBuilder
         }
 
         $prompt .= "\n## Guardrails\n";
-        $prompt .= "- Modify ONLY these files: ".implode(', ', $step->declaredFiles)."\n";
+        $prompt .= '- Modify ONLY these files: '.implode(', ', $step->declaredFiles)."\n";
         $prompt .= "- Preserve external behavior; add or update tests if the change alters logic.\n";
         foreach ($step->guardrails as $g) {
             $prompt .= "- {$g}\n";

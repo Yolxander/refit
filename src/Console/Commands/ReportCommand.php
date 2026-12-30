@@ -4,6 +4,7 @@ namespace Refit\Console\Commands;
 
 use Illuminate\Console\Command;
 use Refit\Console\Concerns\BuildsRunner;
+use Refit\Refit;
 
 class ReportCommand extends Command
 {
@@ -20,7 +21,7 @@ class ReportCommand extends Command
     public function handle(): int
     {
         $override = ($client = $this->option('client'))
-            ? array_replace_recursive(config('refit', \Refit\Refit::defaultConfig()), ['report' => ['client_name' => $client]])
+            ? array_replace_recursive(config('refit', Refit::defaultConfig()), ['report' => ['client_name' => $client]])
             : null;
 
         $runner = $this->runnerFor($this->option('path'), $override);

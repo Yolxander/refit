@@ -6,7 +6,7 @@ final readonly class ModelInfo
 {
     /**
      * @param  array<int, string>|null  $fillable  null when the property is absent
-     * @param  array<int, string>|null  $guarded   null when the property is absent
+     * @param  array<int, string>|null  $guarded  null when the property is absent
      * @param  array<int, string>  $relationships  relationship method names
      */
     public function __construct(

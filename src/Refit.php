@@ -2,15 +2,14 @@
 
 namespace Refit;
 
+use Refit\Analysis\Adapters;
 use Refit\Analysis\Analyzer;
 use Refit\Analysis\Rules;
 use Refit\Discovery\Collector;
 use Refit\Discovery\Collectors;
-use Refit\Discovery\InventoryBuilder;
 use Refit\Execution\Fixer;
 use Refit\Execution\Fixers;
 use Refit\Pipeline\RescueRunner;
-use Refit\Reporting\Reporter;
 use Refit\Verification\Check;
 use Refit\Verification\Checks;
 
@@ -55,6 +54,8 @@ final class Refit
             Rules\Testing\MissingTestRule::class,
             Rules\Hygiene\DeadRouteRule::class,
             Rules\Hygiene\UnusedDependencyRule::class,
+            Adapters\PintAdapter::class,
+            Adapters\LarastanAdapter::class,
         ];
     }
 
@@ -87,9 +88,9 @@ final class Refit
 
     /**
      * @param  array<int, Collector>|null  $collectors  extra/override collectors
-     * @param  array<int, Analyzer>|null   $rules       extra/override rules
-     * @param  array<int, Check>|null      $checks
-     * @param  array<int, Fixer>|null      $fixers
+     * @param  array<int, Analyzer>|null  $rules  extra/override rules
+     * @param  array<int, Check>|null  $checks
+     * @param  array<int, Fixer>|null  $fixers
      */
     public static function runner(
         string $appPath,

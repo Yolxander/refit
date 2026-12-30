@@ -34,11 +34,20 @@ return [
     */
     'verify' => [
         'test_command' => 'php artisan test',
+        'timeout' => 600,
         'checks' => ['tests', 'larastan', 'pint', 'composer-audit', 'routes', 'migrations'],
         'per_category' => [
             'database' => ['migrations', 'tests'],
             'security' => ['tests', 'larastan'],
         ],
+    ],
+
+    /*
+    | Rule thresholds.
+    */
+    'thresholds' => [
+        'fat_controller_loc' => 200,
+        'fat_controller_methods' => 10,
     ],
 
     /*

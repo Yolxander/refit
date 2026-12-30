@@ -25,9 +25,16 @@ final class VerificationResult
 
     public function toArray(): array
     {
+        // keyed by check name so a recorded baseline can be compared
+        // against future runs check-by-check
+        $checks = [];
+        foreach ($this->results as $result) {
+            $checks[$result->check] = $result->toArray();
+        }
+
         return [
             'passed' => $this->passed(),
-            'checks' => array_map(fn (CheckResult $r) => $r->toArray(), $this->results),
+            'checks' => $checks,
         ];
     }
 }

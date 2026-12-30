@@ -3,6 +3,7 @@
 namespace Refit\Pipeline;
 
 use Refit\Execution\FixResult;
+use Refit\Execution\FixStatus;
 use Refit\Planning\ValueObjects\RepairStep;
 use Refit\Verification\VerificationResult;
 
@@ -19,7 +20,7 @@ final readonly class StepOutcome
 
     public function applied(): bool
     {
-        return $this->result->status === \Refit\Execution\FixStatus::Applied;
+        return $this->result->status === FixStatus::Applied;
     }
 
     public function toArray(): array

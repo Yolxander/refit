@@ -11,6 +11,7 @@ final readonly class CheckResult
         public string $output = '',
         public float $duration = 0.0,
         public bool $available = true,
+        public array $metrics = [],
     ) {}
 
     public function toArray(): array
@@ -21,6 +22,7 @@ final readonly class CheckResult
             'blocking' => $this->blocking,
             'available' => $this->available,
             'duration' => round($this->duration, 2),
+            'metrics' => $this->metrics,
             'output' => mb_substr($this->output, 0, 4000),
         ];
     }

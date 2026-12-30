@@ -2,6 +2,11 @@
 
 namespace Refit\Pipeline;
 
+use Illuminate\Support\Collection;
+use Refit\Ai\AgentBridge;
+use Refit\Ai\NullAgent;
+use Refit\Ai\ProcessAgent;
+use Refit\Ai\PromptBuilder;
 use Refit\Analysis\RuleRegistry;
 use Refit\Discovery\InventoryBuilder;
 use Refit\Domain\AuditResult;
@@ -10,9 +15,9 @@ use Refit\Execution\FixerManager;
 use Refit\Planning\Planner;
 use Refit\Planning\ValueObjects\RepairPlan;
 use Refit\Planning\ValueObjects\RepairStep;
-use Refit\Reporting\MarkdownReporter;
 use Refit\Reporting\ConsoleReporter;
 use Refit\Reporting\JsonReporter;
+use Refit\Reporting\MarkdownReporter;
 use Refit\Reporting\ReportManager;
 use Refit\Reporting\SarifReporter;
 use Refit\Support\ArtifactStore;
@@ -20,10 +25,6 @@ use Refit\Support\ProcessRunner;
 use Refit\Verification\CheckRegistry;
 use Refit\Verification\VerificationResult;
 use Refit\Verification\Verifier;
-use Refit\Ai\AgentBridge;
-use Refit\Ai\NullAgent;
-use Refit\Ai\ProcessAgent;
-use Refit\Ai\PromptBuilder;
 
 /**
  * The pipeline facade: audit → plan → fix → verify. Each stage reads
@@ -86,7 +87,7 @@ final class RescueRunner
      */
     public function fix(
         RepairStep $step,
-        \Illuminate\Support\Collection $findings,
+        Collection $findings,
         bool $dryRun = false,
         bool $noGit = false,
         bool $allowDirty = false,

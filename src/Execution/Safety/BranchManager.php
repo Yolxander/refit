@@ -30,7 +30,18 @@ final class BranchManager
     public function revert(string $appPath, array $declaredFiles): void
     {
         if ($declaredFiles !== []) {
-            $this->process->run(array_merge(['git', 'restore', '--worktree', '--staged', '--'], $declaredFiles), $appPath);
+            // git restore aborts the whole command when any pathspec is not
+            // tracked, so filter to tracked files first; git clean removes
+            // the untracked ones regardless.
+            $trackedOutput = $this->process->run(
+                array_merge(['git', 'ls-files', '--'], $declaredFiles), $appPath,
+            )->output;
+            $tracked = array_filter(array_map('trim', explode("\n", $trackedOutput)));
+
+            if ($tracked !== []) {
+                $this->process->run(array_merge(['git', 'restore', '--worktree', '--staged', '--'], $tracked), $appPath);
+            }
+
             $this->process->run(array_merge(['git', 'clean', '-fd', '--'], $declaredFiles), $appPath);
 
             return;

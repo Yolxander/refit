@@ -44,19 +44,25 @@ final class InventoryContext
             fn (string $dir) => is_dir($this->abs($dir)),
         );
 
+        if ($scan === [] && ! is_dir($this->abs('tests'))) {
+            return $this->phpFiles = [];
+        }
+
         $exclude = $this->config['paths']['exclude'] ?? [];
 
-        $finder = (new Finder)
-            ->files()
-            ->name('*.php')
-            ->in(array_map(fn (string $d) => $this->abs($d), $scan))
-            ->exclude($exclude);
-
         $files = [];
-        foreach ($finder as $file) {
-            $source = SourceFile::load($file->getRealPath(), $this->appPath);
-            if ($source !== null) {
-                $files[$source->relativePath] = $source;
+        if ($scan !== []) {
+            $finder = (new Finder)
+                ->files()
+                ->name('*.php')
+                ->in(array_map(fn (string $d) => $this->abs($d), $scan))
+                ->exclude($exclude);
+
+            foreach ($finder as $file) {
+                $source = SourceFile::load($file->getRealPath(), $this->appPath);
+                if ($source !== null) {
+                    $files[$source->relativePath] = $source;
+                }
             }
         }
 

@@ -44,6 +44,7 @@ class FixCommand extends Command
             if ($step->requiresApproval && ! $dryRun && ! $this->option('yes')
                 && ! $this->components->confirm("Step {$step->sequence} is {$step->risk->value} risk: {$step->title}. Apply?")) {
                 $this->components->twoColumnDetail("Step {$step->sequence}", '<comment>skipped</comment>');
+
                 continue;
             }
 

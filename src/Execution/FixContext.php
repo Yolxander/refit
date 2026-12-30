@@ -3,6 +3,7 @@
 namespace Refit\Execution;
 
 use Illuminate\Support\Collection;
+use Refit\Ai\AgentBridge;
 use Refit\Support\ProcessRunner;
 
 final class FixContext
@@ -13,7 +14,7 @@ final class FixContext
         public readonly bool $dryRun = false,
         public readonly ProcessRunner $process = new ProcessRunner,
         public readonly Collection $findings = new Collection,
-        public readonly ?\Refit\Ai\AgentBridge $agent = null,
+        public readonly ?AgentBridge $agent = null,
     ) {}
 
     public function abs(string $relative): string

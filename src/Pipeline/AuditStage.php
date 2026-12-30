@@ -4,7 +4,6 @@ namespace Refit\Pipeline;
 
 use Refit\Analysis\AnalysisContext;
 use Refit\Analysis\RuleRegistry;
-use Refit\Discovery\AppInventory;
 use Refit\Discovery\InventoryBuilder;
 use Refit\Discovery\InventoryContext;
 use Refit\Domain\AuditResult;

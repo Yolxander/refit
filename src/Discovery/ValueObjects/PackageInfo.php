@@ -18,6 +18,11 @@ final readonly class PackageInfo
     {
         $studly = fn (string $s) => str_replace(' ', '', ucwords(str_replace(['-', '_'], ' ', $s)));
 
+        // symfony component packages map to Symfony\Component\<Name>
+        if (str_starts_with($this->name, 'symfony/') && ! in_array($this->name, ['symfony/runtime', 'symfony/flex'])) {
+            return 'Symfony\\Component\\'.$studly(substr($this->name, strlen('symfony/')));
+        }
+
         return implode('\\', array_map($studly, explode('/', $this->name)));
     }
 }

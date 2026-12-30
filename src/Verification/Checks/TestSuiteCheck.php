@@ -22,17 +22,24 @@ final class TestSuiteCheck implements Check
         $start = microtime(true);
         $result = $context->process->run($context->testCommand(), $context->appPath);
 
-        // A fix must not increase the failure count vs. the recorded baseline
-        $baselineFailures = $context->baseline['checks']['tests']['failed_count'] ?? null;
+        // Rescue work starts on red suites: a fix must not increase the
+        // failure count vs. the recorded baseline, but a suite that was
+        // already failing at the same level does not block the repair.
+        $baselineFailures = $context->baseline['checks']['tests']['metrics']['failed_count'] ?? null;
         $failures = $this->failureCount($result->output.$result->errorOutput);
-        $regressed = $baselineFailures !== null && $failures > $baselineFailures;
+
+        $passed = $result->successful();
+        if (! $passed && $baselineFailures !== null && $failures !== null) {
+            $passed = $failures <= $baselineFailures;
+        }
 
         return new CheckResult(
             check: $this->key(),
-            passed: $result->successful() && ! $regressed,
+            passed: $passed,
             blocking: true,
             output: $result->successful() ? 'Test suite passed.' : mb_substr($result->output.$result->errorOutput, -2000),
             duration: microtime(true) - $start,
+            metrics: ['failed_count' => $failures],
         );
     }
 

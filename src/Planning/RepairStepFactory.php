@@ -77,7 +77,7 @@ final class RepairStepFactory
 
     private function title(string $fixer, Finding $first, int $count): string
     {
-        $suffix = $count > 1 ? " (+".($count - 1).' more)' : '';
+        $suffix = $count > 1 ? ' (+'.($count - 1).' more)' : '';
         $file = $first->file ? basename($first->file) : 'project';
 
         return match ($fixer) {

@@ -1,6 +1,5 @@
 <?php
 
-use Refit\Domain\Category;
 use Refit\Domain\Severity;
 use Refit\Refit;
 

@@ -21,6 +21,9 @@ jobs:
       - name: Run refit audit
         run: php artisan refit:audit --format=json --save
 
+      - name: Render SARIF report
+        run: php artisan refit:report --format=sarif
+
       - name: Upload rescue report
         uses: actions/upload-artifact@v4
         with:

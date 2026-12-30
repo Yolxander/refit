@@ -4,7 +4,6 @@ namespace Refit\Reporting;
 
 use Refit\Domain\AuditResult;
 use Refit\Domain\Finding;
-use Refit\Domain\Severity;
 use Refit\Planning\ValueObjects\RepairPlan;
 
 /**

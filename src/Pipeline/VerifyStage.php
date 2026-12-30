@@ -20,7 +20,7 @@ final class VerifyStage
         bool $saveBaseline = false,
     ): VerificationResult {
         $result = $this->verifier->run(
-            new VerificationContext($appPath, $config, new ProcessRunner, $artifacts?->readJson('verification.json')),
+            new VerificationContext($appPath, $config, new ProcessRunner((int) ($config['verify']['timeout'] ?? 600)), $artifacts?->readJson('verification.json')),
             $only,
         );
 

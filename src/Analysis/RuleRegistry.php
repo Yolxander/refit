@@ -3,6 +3,7 @@
 namespace Refit\Analysis;
 
 use Illuminate\Support\Collection;
+use Refit\Domain\Finding;
 
 final class RuleRegistry
 {
@@ -32,8 +33,8 @@ final class RuleRegistry
             try {
                 $findings = $findings->merge($analyzer->analyze($context));
             } catch (\Throwable $e) {
-                $findings->push(\Refit\Domain\Finding::fromArray([
-                    'id' => \Refit\Domain\Finding::makeId($analyzer->key(), null, null, 'error'),
+                $findings->push(Finding::fromArray([
+                    'id' => Finding::makeId($analyzer->key(), null, null, 'error'),
                     'rule' => $analyzer->key(),
                     'title' => 'Rule failed to run',
                     'description' => $e->getMessage(),

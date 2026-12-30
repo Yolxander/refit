@@ -31,6 +31,12 @@ final class UnusedDependencyRule implements Analyzer
 
     public function analyze(AnalysisContext $context): Collection
     {
+        // With nothing scanned there is no evidence either way — flagging
+        // every dependency would be pure noise.
+        if ($context->files->phpFiles() === []) {
+            return collect();
+        }
+
         $imports = $context->files->importIndex();
         $findings = collect();
 

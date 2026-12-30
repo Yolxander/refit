@@ -24,12 +24,22 @@ final class ArtifactStore
         return $this->root.'/'.ltrim($name, '/');
     }
 
+    /**
+     * Best-effort write: auditing a broken or read-only application must
+     * never fail because the artifact directory cannot be created.
+     */
     public function write(string $name, string $contents): string
     {
         $path = $this->path($name);
         $dir = dirname($path);
-        is_dir($dir) || mkdir($dir, 0755, true);
-        file_put_contents($path, $contents);
+
+        if (! is_dir($dir) && ! @mkdir($dir, 0755, true)) {
+            return $path;
+        }
+
+        if (is_writable($dir)) {
+            @file_put_contents($path, $contents);
+        }
 
         return $path;
     }

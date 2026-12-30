@@ -1,11 +1,12 @@
 <?php
 
+use Refit\Discovery\AppInventory;
 use Refit\Discovery\Collectors;
 use Refit\Discovery\InventoryBuilder;
 use Refit\Discovery\InventoryContext;
 use Refit\Support\ProcessRunner;
 
-function sloppy_inventory(): \Refit\Discovery\AppInventory
+function sloppy_inventory(): AppInventory
 {
     $context = new InventoryContext(fixture_path('sloppy-app'), refit_config(), new ProcessRunner);
 
