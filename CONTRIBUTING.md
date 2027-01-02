@@ -30,6 +30,15 @@ Both must be green before a PR is reviewed.
   add it to the finding's `declared_files` metadata.
 - **Artifacts, not memory.** Every stage persists under `.refit/`. New
   stage outputs should be inspectable JSON, not just console text.
+- **Noise is a bug.** Every rule ships with an honest confidence level,
+  and findings must be actionable in bulk: if a rule fires hundreds of
+  times on a well-built app, its heuristics need work — not more
+  documentation. Baseline suppression exists for accepted risk, not as
+  an excuse for false positives.
+- **Batching is for mechanical work only.** A fixer may join
+  `FixStage::BATCHABLE_FIXERS` (one shared branch per fixer) only if its
+  repairs are deterministic and reversible. Judgment fixers always get
+  individual PRs.
 
 ## Where contributions land
 
@@ -55,7 +64,10 @@ services from their own provider (`refit.rules`, `refit.fixers`,
   tool dependency.
 - `bin/e2e-realapp.sh` runs the full loop against a fresh
   `laravel/laravel` app; run it before submitting changes to the
-  discovery, verification, or fix stages.
+  discovery, verification, or fix stages. For rule heuristic changes,
+  also run the audit against at least one real application and compare
+  severity counts before and after — the fixture apps cannot reproduce
+  real-world middleware nesting or framework conventions.
 
 ## Pull requests
 
