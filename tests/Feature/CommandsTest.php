@@ -48,3 +48,33 @@ it('refits fix in dry-run mode without touching files', function () {
 });
 
 afterEach(fn () => @exec('rm -rf '.escapeshellarg(fixture_path('sloppy-app').'/.refit')));
+
+it('refit prints the compact summary and scriptable-command hint when stdin is not a tty', function () {
+    // phpunit's stdin is never a tty — the same situation as CI and pipes
+    $this->artisan('refit', ['--path' => fixture_path('sloppy-app')])
+        ->expectsOutputToContain('Refit')
+        ->expectsOutputToContain('refit:audit')
+        ->assertExitCode(0);
+});
+it('refit:audit output is compact: grouped rules, capped list, overflow note', function () {
+    $runner = Refit\Refit::runner(fixture_path('sloppy-app'), refit_config());
+    $audit = $runner->audit();
+    $rendered = $runner->report($audit, 'console');
+
+    expect($rendered)->toMatch('/\d+ findings in \d+ files/')
+        ->toContain('Rule')           // grouped table present
+        ->toContain('Count')
+        ->toContain('more findings')  // overflow note — full dump is gone
+        ->not->toContain('repair plan');
+});
+
+it('refit:plan does not reprint the audit findings tables', function () {
+    $runner = Refit\Refit::runner(fixture_path('sloppy-app'), refit_config());
+    $audit = $runner->audit();
+    $plan = $runner->plan($audit);
+    $rendered = $runner->report($audit, 'console', $plan);
+
+    expect($rendered)->toContain('Repair plan')
+        ->not->toContain('more findings')  // audit detail suppressed
+        ->not->toMatch('/Rule\s+Count/');
+});

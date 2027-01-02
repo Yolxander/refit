@@ -17,9 +17,19 @@ php artisan vendor:publish --tag=refit-config
 
 ## Usage
 
+The easiest way in is the guided session — it audits once, then lets you
+drill into findings, preview and apply repair steps one screen at a time,
+run verification, and export the report:
+
 ```bash
-php artisan refit:audit                  # findings table
-php artisan refit:audit --format=json    # machine-readable
+php artisan refit                        # interactive guided session
+```
+
+For scripting and CI, the individual commands do one job each:
+
+```bash
+php artisan refit:audit                  # compact findings summary
+php artisan refit:audit --format=json    # machine-readable, complete
 php artisan refit:plan                   # the sequenced repair plan
 php artisan refit:fix --dry-run          # preview the first step
 php artisan refit:fix --all --yes        # run the guarded queue
@@ -28,6 +38,11 @@ php artisan refit:verify --save-baseline # record the pre-rescue state
 php artisan refit:report --client="Acme" # client-ready markdown
 php artisan refit:mcp                    # MCP stdio server for agents
 ```
+
+Console output is deliberately compact: counts and grouped rules first,
+the worst few findings, and a pointer to the wizard or the machine-readable
+exports for the rest. When `refit` runs non-interactively (CI, pipes) it
+prints the summary and the scriptable commands instead of opening a menu.
 
 Every command accepts `--path=` to point at an application other than the
 current one — useful for triaging a project you just inherited.

@@ -7,6 +7,7 @@ use Refit\Console\Commands\AuditCommand;
 use Refit\Console\Commands\FixCommand;
 use Refit\Console\Commands\McpCommand;
 use Refit\Console\Commands\PlanCommand;
+use Refit\Console\Commands\RefitCommand;
 use Refit\Console\Commands\ReportCommand;
 use Refit\Console\Commands\VerifyCommand;
 
@@ -39,6 +40,7 @@ final class RefitServiceProvider extends ServiceProvider
         );
 
         $this->commands([
+            RefitCommand::class,
             AuditCommand::class,
             PlanCommand::class,
             FixCommand::class,
