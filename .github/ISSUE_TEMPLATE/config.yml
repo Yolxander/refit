@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Feature idea / rule proposal
+    url: https://github.com/Yolxander/refit/discussions
+    about: "New detection rules, fixers, and workflow ideas fit better as discussions than bug reports."

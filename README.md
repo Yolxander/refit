@@ -1,5 +1,9 @@
 # refit
 
+[![CI](https://github.com/Yolxander/refit/actions/workflows/ci.yml/badge.svg)](https://github.com/Yolxander/refit/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/Yolxander/refit)](https://github.com/Yolxander/refit/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A rescue harness for AI-built Laravel applications. `refit` audits an
 application for the predictable ways generated code fails, sequences the
 repairs into a safe order, applies the mechanical fixes itself, and proves
@@ -115,6 +119,13 @@ Disable rules or rescope severity in `config/refit.php`:
 - **Boot-free analysis.** The audit parses source instead of calling
   artisan, because rescued applications frequently cannot boot — which
   is exactly when the audit is needed most.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the conventions that
+matter (fixtures are intentionally sloppy — don't fix them), and where
+rules, fixers, and adapters land. Security reports go through
+[SECURITY.md](SECURITY.md), not public issues.
 
 ## Development
 

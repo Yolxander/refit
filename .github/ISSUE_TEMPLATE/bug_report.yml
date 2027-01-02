@@ -1,0 +1,29 @@
+name: Bug report
+description: Something refit detected, fixed, or verified incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What refit did, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: refit, Laravel, and PHP versions.
+      placeholder: "refit 1.1.0 · Laravel 12.x · PHP 8.4"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Steps or a minimal app/layout that triggers it. For false positives, the file snippet that was flagged helps most.
+  - type: textarea
+    id: artifacts
+    attributes:
+      label: Artifacts
+      description: Relevant excerpts from .refit/ (audit.json, steps/*.json, verification.json) — please redact anything sensitive.
