@@ -27,6 +27,15 @@ final readonly class Finding
         return substr(sha1($rule.'|'.($file ?? '').'|'.($line ?? 0).'|'.$salt), 0, 12);
     }
 
+    /**
+     * Line-agnostic identity used for baseline suppression: editing a file
+     * shifts line numbers, but the same issue in the same file keeps this key.
+     */
+    public function baselineKey(): string
+    {
+        return substr(sha1($this->rule.'|'.($this->file ?? '').'|'.$this->title), 0, 16);
+    }
+
     public function withSeverity(Severity $severity): self
     {
         return new self(

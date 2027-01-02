@@ -48,20 +48,29 @@ final class MissingPolicyRule implements Analyzer
                 continue;
             }
 
+            // Authentication is not authorization, but it changes the
+            // exploitability story: an unauthenticated mutation is an open
+            // door, an authenticated one without object-level checks is an
+            // IDOR risk that needs an account first.
+            $authenticated = $this->hasAuthentication($route->middleware);
+
             $findings->push(new Finding(
                 id: Finding::makeId($this->key(), $route->file, $route->line, $route->uri),
                 rule: $this->key(),
-                title: sprintf('Mutating route "%s" has no authorization', $route->uri),
+                title: $authenticated
+                    ? sprintf('Mutating route "%s" has no object-level authorization', $route->uri)
+                    : sprintf('Mutating route "%s" has no authorization', $route->uri),
                 description: sprintf(
-                    '%s %s dispatches to %s::%s with no policy, authorize() call, or can middleware.',
+                    '%s %s dispatches to %s::%s with no policy, authorize() call, or can middleware.%s',
                     implode('/', $route->methods),
                     $route->uri,
                     $controller->basename(),
                     $route->actionMethod ?? '__invoke',
+                    $authenticated ? ' The route requires authentication but performs no per-object authorization (IDOR risk).' : '',
                 ),
-                severity: Severity::High,
+                severity: $authenticated ? Severity::Medium : Severity::High,
                 category: Category::Security,
-                confidence: Confidence::Medium,
+                confidence: $authenticated ? Confidence::Low : Confidence::Medium,
                 file: $controller->file,
                 line: $route->line,
                 evidence: [
@@ -81,6 +90,23 @@ final class MissingPolicyRule implements Analyzer
         }
 
         return $findings;
+    }
+
+    /**
+     * Anything that requires a logged-in user: auth, auth:sanctum,
+     * verified, or a custom middleware class with Authenticate in the name.
+     *
+     * @param  array<int, string>  $middleware
+     */
+    private function hasAuthentication(array $middleware): bool
+    {
+        foreach ($middleware as $m) {
+            if (str_starts_with($m, 'auth') || str_starts_with($m, 'verified') || str_contains($m, 'Authenticate')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param  array<int, string>  $middleware */

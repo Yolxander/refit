@@ -54,6 +54,10 @@ return [
     | Optional agent driver for judgment repairs. Off by default: the
     | deterministic path should deliver most of the value on its own.
     */
+    'baseline' => [
+        'enabled' => true,           // suppress findings recorded in .refit/baseline.json
+    ],
+
     'agent' => [
         'enabled' => env('REFIT_AGENT_ENABLED', false),
         'driver' => env('REFIT_AGENT_DRIVER', 'null'),

@@ -5,6 +5,7 @@ namespace Refit\Console\Commands;
 use Illuminate\Console\Command;
 use Refit\Console\Concerns\BuildsRunner;
 use Refit\Execution\FixStatus;
+use Refit\Pipeline\FixStage;
 use Refit\Planning\ValueObjects\RepairStep;
 
 class FixCommand extends Command
@@ -19,7 +20,8 @@ class FixCommand extends Command
         {--dry-run : Preview without writing changes}
         {--allow-dirty : Allow a dirty working tree}
         {--no-git : Skip git guardrails (no branch, no clean revert)}
-        {--yes : Auto-approve steps flagged requires_approval}';
+        {--yes : Auto-approve steps flagged requires_approval}
+        {--batch : Share one branch per fixer instead of one branch per file}';
 
     protected $description = 'Apply repair steps through the guarded fix loop';
 
@@ -40,6 +42,10 @@ class FixCommand extends Command
         $noGit = (bool) $this->option('no-git');
         $allowDirty = (bool) $this->option('allow-dirty');
 
+        if ($this->option('batch') && ! $dryRun && ! $noGit) {
+            return $this->handleBatch($runner, $steps, $audit, $allowDirty);
+        }
+
         foreach ($steps as $step) {
             if ($step->requiresApproval && ! $dryRun && ! $this->option('yes')
                 && ! $this->components->confirm("Step {$step->sequence} is {$step->risk->value} risk: {$step->title}. Apply?")) {
@@ -56,6 +62,49 @@ class FixCommand extends Command
                 $this->components->error('Change reverted. Stopping the queue — review .refit/steps/ for details.');
                 break;
             }
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * One branch per mechanical fixer: batchable steps run grouped,
+     * judgment steps (agent, manual) are reported for individual handling.
+     *
+     * @param  array<int, RepairStep>  $steps
+     */
+    private function handleBatch($runner, array $steps, $audit, bool $allowDirty): int
+    {
+        $batchable = [];
+        $individual = [];
+
+        foreach ($steps as $step) {
+            if (in_array($step->fixer, FixStage::BATCHABLE_FIXERS, true) && ! $step->requiresApproval) {
+                $batchable[$step->fixer][] = $step;
+            } elseif (in_array($step->fixer, FixStage::BATCHABLE_FIXERS, true) && $this->option('yes')) {
+                $batchable[$step->fixer][] = $step;
+            } else {
+                $individual[] = $step;
+            }
+        }
+
+        foreach ($batchable as $fixer => $group) {
+            $this->components->info(sprintf('Batching %d %s steps on one branch…', count($group), $fixer));
+
+            foreach ($runner->fixBatch($group, $fixer, $audit->findings, $allowDirty) as $outcome) {
+                $this->reportOutcome($outcome->step, $outcome);
+            }
+        }
+
+        foreach ($individual as $step) {
+            $this->components->twoColumnDetail(
+                "Step {$step->sequence} <fg=gray>{$step->title}</>",
+                '<comment>individual</>',
+            );
+        }
+
+        if ($individual !== []) {
+            $this->components->warn(count($individual).' judgment or approval-gated steps need individual runs (refit:fix --step=N or the refit wizard).');
         }
 
         return self::SUCCESS;

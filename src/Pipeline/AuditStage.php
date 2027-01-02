@@ -29,12 +29,34 @@ final class AuditStage
             fn (Finding $f) => $this->applySeverityOverride($f, $config),
         );
 
+        // Baseline suppression: findings the team already accepted are
+        // filtered out of the active list (PHPStan-style). Line-agnostic
+        // keys survive edits that shift positions.
+        $suppressed = 0;
+        if (($config['baseline']['enabled'] ?? true) && $artifacts !== null) {
+            $baselineKeys = $artifacts->readJson('baseline.json')['finding_keys'] ?? [];
+            if ($baselineKeys !== []) {
+                $baselineKeys = array_flip($baselineKeys);
+                $active = $findings->reject(function (Finding $f) use ($baselineKeys, &$suppressed) {
+                    if (isset($baselineKeys[$f->baselineKey()])) {
+                        $suppressed++;
+
+                        return true;
+                    }
+
+                    return false;
+                });
+                $findings = $active;
+            }
+        }
+
         $result = new AuditResult(
             appPath: $appPath,
             findings: $findings->values(),
             inventorySummary: $inventory->summary(),
             baseline: $artifacts?->readJson('verification.json'),
             generatedAt: date('c'),
+            suppressedCount: $suppressed,
         );
 
         $artifacts?->write('audit.json', json_encode($result->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));

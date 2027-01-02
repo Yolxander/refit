@@ -24,13 +24,80 @@ final class RouteCollector implements Collector
     public function collect(AppInventory $inventory, InventoryContext $context): void
     {
         foreach ($context->phpFilesIn('routes') as $file) {
-            $this->collectVerbs($inventory, $file);
-            $this->collectMatch($inventory, $file);
-            $this->collectResources($inventory, $file);
+            $groups = $this->groupSpans($file);
+            $this->collectVerbs($inventory, $file, $groups);
+            $this->collectMatch($inventory, $file, $groups);
+            $this->collectResources($inventory, $file, $groups);
         }
     }
 
-    private function collectVerbs(AppInventory $inventory, $file): void
+    /**
+     * Middleware inherited from enclosing `Route::middleware(...)->group(...)`
+     * blocks. Real applications nest almost everything inside auth groups;
+     * without this the audit sees protected routes as unprotected.
+     *
+     * @return array<int, array{start: int, end: int, middleware: array<int, string>}>
+     */
+    private function groupSpans($file): array
+    {
+        $spans = [];
+        $pattern = '/Route::(?:middleware|prefix|name|domain|controller|withoutMiddleware)\s*\([^;{]*?\)(?:\s*->\s*(?:middleware|prefix|name|domain|controller|withoutMiddleware)\s*\([^;{]*?\))*\s*->group\s*\(/s';
+
+        if (! preg_match_all($pattern, $file->contents, $matches, PREG_OFFSET_CAPTURE)) {
+            return [];
+        }
+
+        foreach ($matches[0] as [$chain, $offset]) {
+            // brace-match the closure body: find the first { after the chain
+            $open = strpos($file->contents, '{', $offset + strlen($chain));
+            if ($open === false) {
+                continue;
+            }
+
+            $depth = 0;
+            $end = null;
+            for ($i = $open, $len = strlen($file->contents); $i < $len; $i++) {
+                $char = $file->contents[$i];
+                if ($char === '{') {
+                    $depth++;
+                } elseif ($char === '}') {
+                    $depth--;
+                    if ($depth === 0) {
+                        $end = $i;
+                        break;
+                    }
+                }
+            }
+
+            if ($end !== null) {
+                $spans[] = [
+                    'start' => $offset,
+                    'end' => $end,
+                    'middleware' => $this->middlewareFrom($chain),
+                ];
+            }
+        }
+
+        return $spans;
+    }
+
+    /**
+     * @param  array<int, array{start: int, end: int, middleware: array<int, string>}>  $groups
+     * @return array<int, string>
+     */
+    private function inheritedMiddleware(array $groups, int $offset): array
+    {
+        $middleware = [];
+        foreach ($groups as $span) {
+            if ($offset > $span['start'] && $offset < $span['end']) {
+                $middleware = array_merge($middleware, $span['middleware']);
+            }
+        }
+
+        return array_values(array_unique($middleware));
+    }
+
+    private function collectVerbs(AppInventory $inventory, $file, array $groups = []): void
     {
         $pattern = '/Route::('.self::VERBS.'|any)\(\s*[\'"]([^\'"]*)[\'"]([^;]*);/s';
 
@@ -40,23 +107,23 @@ final class RouteCollector implements Collector
                 ? ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
                 : [$verb];
 
-            $this->pushRoute($inventory, $file, $m['groups'][2], $m['groups'][3], $methods, $m['line']);
+            $this->pushRoute($inventory, $file, $m['groups'][2], $m['groups'][3], $methods, $m['line'], $this->inheritedMiddleware($groups, $m['offset']));
         }
     }
 
-    private function collectMatch(AppInventory $inventory, $file): void
+    private function collectMatch(AppInventory $inventory, $file, array $groups = []): void
     {
         foreach ($file->matchAll('/Route::match\(\s*\[([^\]]+)\]\s*,\s*[\'"]([^\'"]*)[\'"]([^;]*);/s') as $m) {
             preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', $m['groups'][1], $verbs);
 
             $this->pushRoute(
                 $inventory, $file, $m['groups'][2], $m['groups'][3],
-                array_map('strtoupper', $verbs[1] ?? ['GET']), $m['line'],
+                array_map('strtoupper', $verbs[1] ?? ['GET']), $m['line'], $this->inheritedMiddleware($groups, $m['offset']),
             );
         }
     }
 
-    private function collectResources(AppInventory $inventory, $file): void
+    private function collectResources(AppInventory $inventory, $file, array $groups = []): void
     {
         foreach ($file->matchAll('/Route::(apiResource|resource)\(\s*[\'"]([^\'"]*)[\'"]\s*,\s*([A-Za-z_\\\\][A-Za-z0-9_\\\\]*)::class([^;]*);/s') as $m) {
             $controller = $file->resolveClass($m['groups'][3]);
@@ -73,7 +140,7 @@ final class RouteCollector implements Collector
                     uri: $uri,
                     controller: $controller,
                     actionMethod: $method,
-                    middleware: $this->middlewareFrom($m['groups'][4]),
+                    middleware: array_values(array_unique(array_merge($this->inheritedMiddleware($groups, $m['offset']), $this->middlewareFrom($m['groups'][4])))),
                     name: null,
                     file: $file->relativePath,
                     line: $m['line'],
@@ -82,7 +149,7 @@ final class RouteCollector implements Collector
         }
     }
 
-    private function pushRoute(AppInventory $inventory, $file, string $uri, string $tail, array $methods, int $line): void
+    private function pushRoute(AppInventory $inventory, $file, string $uri, string $tail, array $methods, int $line, array $inherited = []): void
     {
         [$controller, $actionMethod] = $this->actionFrom($file, $tail);
 
@@ -96,7 +163,7 @@ final class RouteCollector implements Collector
             uri: $uri,
             controller: $controller,
             actionMethod: $actionMethod,
-            middleware: $this->middlewareFrom($tail),
+            middleware: array_values(array_unique(array_merge($inherited, $this->middlewareFrom($tail)))),
             name: $name,
             file: $file->relativePath,
             line: $line,
@@ -129,7 +196,7 @@ final class RouteCollector implements Collector
     {
         $middleware = [];
 
-        foreach (preg_match_all('/->middleware\(([^)]*)\)/s', $tail, $mm) ? $mm[1] : [] as $arg) {
+        foreach (preg_match_all('/(?:->|::)middleware\(([^)]*)\)/s', $tail, $mm) ? $mm[1] : [] as $arg) {
             preg_match_all('/[\'"]([\w:.,\\\\-]+)[\'"]/', $arg, $tokens);
             foreach ($tokens[1] ?? [] as $token) {
                 $middleware[] = $token;

@@ -4,6 +4,29 @@ All notable changes to refit are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Baseline suppression: `refit:audit --save-baseline` accepts current
+  findings; audits then surface only new ones. Line-agnostic keys survive
+  edits that shift positions. `--no-baseline` and `baseline.enabled` opt out.
+- Batch mode: `refit:fix --batch` and the wizard's "Apply mechanical fixes"
+  run mechanical repairs on one shared branch per fixer instead of one
+  branch per file — every step still validated, verified, and individually
+  reverted inside the batch.
+- Routes inherit middleware from enclosing `Route::middleware(...)->group()`
+  blocks, including nested groups.
+
+### Changed
+
+- `security.missing-policy` is now authorization-aware: routes behind `can:`
+  middleware or `authorize()` calls are suppressed as before, routes behind
+  authentication but without object-level checks are downgraded to medium /
+  low-confidence IDOR-risk findings, and only fully unprotected mutations
+  stay high. On a real 730-route application this reduced high-severity
+  findings from 390 to 48.
+
 ## [v1.1.0] — 2027-01-01
 
 ### Added

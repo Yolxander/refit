@@ -15,6 +15,7 @@ final readonly class AuditResult
         public ?array $inventorySummary = null,
         public ?array $baseline = null,
         public ?string $generatedAt = null,
+        public int $suppressedCount = 0,
     ) {}
 
     public function total(): int
@@ -58,6 +59,7 @@ final readonly class AuditResult
             'generated_at' => $this->generatedAt,
             'total_findings' => $this->total(),
             'files_affected' => $this->filesAffected(),
+            'suppressed_count' => $this->suppressedCount,
             'severity_counts' => $this->severityCounts(),
             'inventory' => $this->inventorySummary,
             'baseline' => $this->baseline,

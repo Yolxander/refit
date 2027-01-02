@@ -107,6 +107,29 @@ final class RescueRunner
         );
     }
 
+    /**
+     * Apply several steps of one mechanical fixer on a shared branch.
+     *
+     * @param  array<int, RepairStep>  $steps
+     * @return array<int, StepOutcome>
+     */
+    public function fixBatch(array $steps, string $fixer, Collection $findings, bool $allowDirty = false): array
+    {
+        $context = new FixContext(
+            appPath: $this->appPath,
+            config: $this->config,
+            dryRun: false,
+            process: new ProcessRunner,
+            findings: $findings,
+            agent: $this->agent,
+        );
+
+        return $this->fixStage->runBatch(
+            $steps, $fixer, $this->appPath, $this->config, $context,
+            $this->artifacts, $allowDirty,
+        );
+    }
+
     public function verify(?array $only = null, bool $saveBaseline = false): VerificationResult
     {
         return $this->verifyStage->run($this->appPath, $this->config, $only, $this->artifacts, $saveBaseline);

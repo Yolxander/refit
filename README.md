@@ -34,14 +34,28 @@ For scripting and CI, the individual commands do one job each:
 ```bash
 php artisan refit:audit                  # compact findings summary
 php artisan refit:audit --format=json    # machine-readable, complete
+php artisan refit:audit --save-baseline  # accept current findings; audits then only show new ones
 php artisan refit:plan                   # the sequenced repair plan
 php artisan refit:fix --dry-run          # preview the first step
-php artisan refit:fix --all --yes        # run the guarded queue
+php artisan refit:fix --batch --yes      # mechanical fixes, one branch per fixer
+php artisan refit:fix --all --yes        # run the guarded queue, one branch per file
 php artisan refit:verify                 # re-run the check suite
 php artisan refit:verify --save-baseline # record the pre-rescue state
 php artisan refit:report --client="Acme" # client-ready markdown
 php artisan refit:mcp                    # MCP stdio server for agents
 ```
+
+Two workflow features matter on large codebases:
+
+- **Baselines.** `refit:audit --save-baseline` accepts everything currently
+  reported (PHPStan-style). Future audits only surface *new* findings;
+  suppression keys are line-agnostic, so edits that shift positions do not
+  resurrect accepted findings. `--no-baseline` shows the full list again.
+- **Batching.** `--batch` collapses mechanical repairs (Pint, fillable
+  guards, generated policies…) onto one branch per fixer instead of one
+  branch per file — hundreds of files become a handful of PRs. Every step
+  is still validated, verified, and individually reverted inside the batch;
+  judgment repairs (`agent`, `manual`) always stay individual.
 
 Console output is deliberately compact: counts and grouped rules first,
 the worst few findings, and a pointer to the wizard or the machine-readable
@@ -59,7 +73,7 @@ and uploadable as CI artifacts.
 
 | Category | Rules |
 |---|---|
-| Security | missing policy on mutating routes · mass assignment (`$guarded = []`, `$request->all()`) · raw SQL with interpolation |
+| Security | missing authorization on mutating routes (middleware/`can:`/`authorize()` aware, group-nesting aware) · mass assignment (`$guarded = []`, `$request->all()`) · raw SQL with interpolation |
 | Database | N+1 relationship access in loops · migrations that can't roll back · destructive migration ops |
 | Architecture | data-layer logic in Blade · fat controllers · duplicated CRUD surfaces |
 | Reliability | synchronous mail/HTTP in controllers · leftover `dd()`/`dump()`/`ray()` |

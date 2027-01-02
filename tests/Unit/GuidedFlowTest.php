@@ -171,3 +171,19 @@ it('generates a report from the menu', function () {
 
     exec('rm -rf '.escapeshellarg($app));
 });
+
+it('applies mechanical fixes in batches from the wizard menu', function () {
+    $app = wizard_app(git: true);
+
+    // confirm the first batch group, decline the rest (script exhaustion → default false)
+    $io = new FakeIO(['batch', 'exit'], [true]);
+    $out = run_flow($app, $io);
+
+    expect($out)->toContain('Batches are ordinary branches')
+        ->and($out)->toMatch('/batch-(fillable-guard|policy-generator|composer)/');
+
+    // base tree untouched — batches live on their own branches
+    expect(file_get_contents($app.'/app/Models/Post.php'))->toContain('$guarded = []');
+
+    exec('rm -rf '.escapeshellarg($app));
+});

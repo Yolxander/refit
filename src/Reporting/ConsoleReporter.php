@@ -37,6 +37,9 @@ final class ConsoleReporter implements Reporter
             $result->inventorySummary ? " ({$result->inventorySummary['routes']} routes, {$result->inventorySummary['controllers']} controllers, {$result->inventorySummary['models']} models)" : '',
             ($s = $this->severitySummary($result)) !== '' ? " — {$s}" : '',
         ));
+        if ($result->suppressedCount > 0) {
+            $out->writeln("<fg=gray>{$result->suppressedCount} findings accepted in the baseline — use --no-baseline to include them</>");
+        }
         $out->writeln('');
 
         if ($result->total() === 0) {

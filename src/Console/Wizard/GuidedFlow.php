@@ -5,6 +5,7 @@ namespace Refit\Console\Wizard;
 use Refit\Domain\AuditResult;
 use Refit\Domain\Finding;
 use Refit\Execution\FixStatus;
+use Refit\Pipeline\FixStage;
 use Refit\Pipeline\RescueRunner;
 use Refit\Pipeline\StepOutcome;
 use Refit\Planning\ValueObjects\RepairPlan;
@@ -49,6 +50,7 @@ final class GuidedFlow
             $choice = $this->io->select('What would you like to do?', [
                 'findings' => 'Review findings',
                 'plan' => 'Explore the repair plan',
+                'batch' => 'Apply mechanical fixes (batched — one branch per fixer)',
                 'verify' => 'Run verification / save baseline',
                 'report' => 'Generate a report',
                 'exit' => 'Exit',
@@ -57,6 +59,7 @@ final class GuidedFlow
             match ($choice) {
                 'findings' => $this->browseFindings($audit),
                 'plan' => $this->browsePlan(),
+                'batch' => $this->batchMenu($audit),
                 'verify' => $this->verifyMenu(),
                 'report' => $this->reportMenu($audit),
                 default => null,
@@ -263,6 +266,37 @@ final class GuidedFlow
                 $this->output->writeln(sprintf('  %s %s', $mark, $check->check));
             }
         }
+    }
+
+    // -------------------------------------------------------------- batch
+
+    private function batchMenu(AuditResult $audit): void
+    {
+        $steps = collect($this->plan()->steps())
+            ->filter(fn (RepairStep $s) => in_array($s->fixer, FixStage::BATCHABLE_FIXERS, true))
+            ->groupBy('fixer');
+
+        if ($steps->isEmpty()) {
+            $this->output->writeln('<comment>No mechanical (batchable) steps in the plan.</comment>');
+
+            return;
+        }
+
+        foreach ($steps as $fixer => $group) {
+            $count = $group->count();
+            $approval = $group->contains(fn (RepairStep $s) => $s->requiresApproval);
+
+            if (! $this->io->confirm(sprintf('Apply %d %s steps on one shared branch?', $count, $fixer), false)) {
+                continue;
+            }
+
+            foreach ($this->runner->fixBatch($group->values()->all(), (string) $fixer, $audit->findings) as $outcome) {
+                $this->sessionOutcomes[$outcome->step->id] = $outcome->result->status->value;
+                $this->printOutcome($outcome);
+            }
+        }
+
+        $this->output->writeln('<fg=gray>Batches are ordinary branches — review and merge them like step PRs.</>');
     }
 
     // ------------------------------------------------------------- verify
